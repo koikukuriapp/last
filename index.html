@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MetaLife 最終封印パズル</title>
+  <style>
+    :root {
+      --bg-top: #0b1631;
+      --bg-bottom: #030812;
+      --panel-bg: rgba(15, 30, 70, 0.74);
+      --gold-1: #f9e38c;
+      --gold-2: #d9b24f;
+      --gold-3: #8f6b1f;
+      --text-main: #eaf1ff;
+      --text-sub: #c6d6ff;
+      --ok: #fbe38a;
+      --bad: #ff8b8b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(1200px 700px at 20% -10%, #1a2f62 0%, rgba(26, 47, 98, 0) 55%),
+        radial-gradient(1000px 650px at 100% 0%, #0f2657 0%, rgba(15, 38, 87, 0) 52%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      position: relative;
+      z-index: 1;
+    }
+
+    .window {
+      background: var(--panel-bg);
+      border-radius: 16px;
+      padding: clamp(16px, 3.3vw, 34px);
+      backdrop-filter: blur(4px);
+      border: 2px solid var(--gold-2);
+      box-shadow:
+        0 0 0 2px rgba(249, 227, 140, 0.55),
+        inset 0 0 0 1px rgba(255, 240, 180, 0.32),
+        0 18px 50px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .window::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 1px solid rgba(249, 227, 140, 0.6);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.2rem, 2.8vw, 1.95rem);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 10px rgba(247, 217, 120, 0.2);
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--text-sub);
+      line-height: 1.7;
+      white-space: pre-line;
+      font-size: clamp(0.94rem, 2vw, 1.06rem);
+    }
+
+    .input-row {
+      margin: clamp(22px, 4vw, 36px) 0 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(88px, 1fr));
+      gap: clamp(10px, 2.2vw, 20px);
+      justify-content: center;
+      width: min(480px, 100%);
+    }
+
+    .num-box {
+      height: clamp(72px, 12vw, 92px);
+      border-radius: 14px;
+      border: 2px solid rgba(249, 227, 140, 0.9);
+      outline: none;
+      background: rgba(6, 14, 35, 0.9);
+      color: #fff7dc;
+      text-align: center;
+      font-size: clamp(2rem, 5.6vw, 2.55rem);
+      font-weight: 700;
+      box-shadow: inset 0 0 20px rgba(12, 25, 56, 0.9);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .num-box:focus {
+      border-color: #fff0b0;
+      box-shadow:
+        0 0 0 3px rgba(249, 227, 140, 0.3),
+        inset 0 0 20px rgba(12, 25, 56, 0.9);
+      transform: translateY(-1px);
+    }
+
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid #f6dc8e;
+      background: linear-gradient(180deg, #f0d786 0%, #bf8f35 100%);
+      color: #1e1510;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      padding: 11px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .message {
+      min-height: 2.1em;
+      margin: 14px 0 0;
+      font-size: clamp(0.98rem, 2vw, 1.14rem);
+      font-weight: 700;
+      text-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .message.bad {
+      color: var(--bad);
+    }
+
+    .message.good {
+      color: var(--ok);
+    }
+
+    .shake {
+      animation: shake 0.45s ease-in-out;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      15% { transform: translateX(-8px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-7px); }
+      60% { transform: translateX(7px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+
+    .flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at center, rgba(255, 245, 186, 0.92) 0%, rgba(255, 221, 90, 0.82) 34%, rgba(196, 132, 23, 0.6) 100%);
+      z-index: 5;
+    }
+
+    .flash.active {
+      animation: goldenFlash 0.95s ease-out forwards;
+    }
+
+    @keyframes goldenFlash {
+      0% { opacity: 0; }
+      10% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    .clear-screen {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 10, 25, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      z-index: 6;
+    }
+
+    .clear-screen.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .clear-box {
+      width: min(720px, calc(100% - 30px));
+      background: rgba(22, 36, 85, 0.84);
+      border: 2px solid var(--gold-2);
+      box-shadow:
+        0 0 0 2px rgba(249, 227, 140, 0.55),
+        0 14px 42px rgba(0, 0, 0, 0.4);
+      border-radius: 16px;
+      padding: clamp(22px, 5vw, 40px);
+      text-align: center;
+    }
+
+    .clear-title {
+      margin: 0;
+      color: #ffe9a8;
+      font-size: clamp(1.35rem, 3.8vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 14px rgba(255, 222, 125, 0.25);
+    }
+
+    @media (max-width: 560px) {
+      .actions {
+        justify-content: center;
+      }
+      button {
+        width: 100%;
+      }
+      .input-row {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="window">
+      <h1>最終封印の解読盤</h1>
+      <p class="hint">真の黄金を解き明かせ。3つの聖なる数を左から入力せよ。
+① この世界にある『噴水』の数
+② 図書室にある『椅子』の数
+③ バトルで得たキーワードの『文字数』</p>
+
+      <div class="input-row" id="inputRow" aria-label="3つの数字入力欄">
+        <input class="num-box" id="n1" type="text" inputmode="numeric" maxlength="2" aria-label="1つ目の数字">
+        <input class="num-box" id="n2" type="text" inputmode="numeric" maxlength="2" aria-label="2つ目の数字">
+        <input class="num-box" id="n3" type="text" inputmode="numeric" maxlength="2" aria-label="3つ目の数字">
+      </div>
+
+      <div class="actions">
+        <button id="checkBtn" type="button">封印を解く</button>
+      </div>
+
+      <p class="message" id="message" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <section class="clear-screen" id="clearScreen" aria-hidden="true">
+    <div class="clear-box">
+      <p class="clear-title">脱出成功！お疲れ様でした！</p>
+    </div>
+  </section>
+
+  <script>
+    const correct = ["2", "6", "4"];
+    const ids = ["n1", "n2", "n3"];
+    const inputs = ids.map((id) => document.getElementById(id));
+    const checkBtn = document.getElementById("checkBtn");
+    const message = document.getElementById("message");
+    const inputRow = document.getElementById("inputRow");
+    const flash = document.getElementById("flash");
+    const clearScreen = document.getElementById("clearScreen");
+
+    function sanitizeDigits(input) {
+      input.value = input.value.replace(/[^\d]/g, "");
+    }
+
+    function showBad() {
+      message.textContent = "何も起きない……。数が違うようだ。";
+      message.className = "message bad";
+      inputRow.classList.remove("shake");
+      void inputRow.offsetWidth;
+      inputRow.classList.add("shake");
+    }
+
+    function showSuccess() {
+      message.textContent = "すべての封印が解かれた！ おめでとう！";
+      message.className = "message good";
+      flash.classList.remove("active");
+      void flash.offsetWidth;
+      flash.classList.add("active");
+
+      setTimeout(() => {
+        clearScreen.classList.add("show");
+        clearScreen.setAttribute("aria-hidden", "false");
+      }, 520);
+    }
+
+    function checkAnswer() {
+      const values = inputs.map((el) => el.value.trim());
+      if (values.every((v, i) => v === correct[i])) {
+        showSuccess();
+      } else {
+        showBad();
+      }
+    }
+
+    inputs.forEach((input, index) => {
+      input.addEventListener("input", () => sanitizeDigits(input));
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          if (index < inputs.length - 1) {
+            inputs[index + 1].focus();
+          } else {
+            checkAnswer();
+          }
+        }
+      });
+    });
+
+    checkBtn.addEventListener("click", checkAnswer);
+  </script>
+</body>
+</html>
